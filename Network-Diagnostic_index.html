@@ -45,6 +45,13 @@ body{display:flex;align-items:center;justify-content:center}
 #hsub{font-size:11.5px;color:rgba(255,255,255,.95);line-height:1.45;margin-top:3px}
 #hbtn{display:flex;align-items:center;justify-content:center;width:160px;height:44px;margin:24px auto 0;background:#fff;border-radius:22px;font-size:14.5px;font-weight:700;cursor:pointer;color:var(--tx);transition:opacity .2s}
 
+/* 無法診斷 (grey): the whole diagnosis can't start, so the 連線檢查 list is hidden and the reason is written below */
+#cantbox{display:none;padding:0 36px;margin-top:-24px;position:relative;z-index:1;text-align:center}
+#cantbox b{display:block;font-size:16px;font-weight:600;color:var(--tx);margin-bottom:8px}
+#cantbox span{display:block;font-size:13px;color:var(--t2);line-height:1.6}
+#pg-diag.cant .sec,#pg-diag.cant #steps{display:none}
+#pg-diag.cant #cantbox{display:block}
+
 /* steps */
 .sec{font-size:14px;color:var(--tx);padding:0 30px;margin-top:-34px;position:relative;z-index:1;height:20px;cursor:pointer}
 #steps{padding-top:18px;overflow-y:auto;flex:1;min-height:0}
@@ -154,6 +161,7 @@ body{display:flex;align-items:center;justify-content:center}
       <div class="hrow"><div id="hicon"></div><div><div id="htitle"></div><div id="hsub"></div></div></div>
       <div id="hbtn" onclick="runDiag()"></div>
     </div>
+    <div id="cantbox"></div>
     <div class="sec" onclick="show('ov-demo')">連線檢查</div>
     <div id="steps"></div>
 
@@ -171,7 +179,9 @@ body{display:flex;align-items:center;justify-content:center}
         <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('warndns')"><div class="sb" style="background:linear-gradient(135deg,#FF9643 50%,#D95B47 50%)"></div><span style="font-weight:600">Ping 不穩＋DNS 異常</span></div>
         <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('faildns')"><div class="sb" style="background:linear-gradient(135deg,#D95B47 50%,#A93D2E 50%)"></div><span style="font-weight:600">Ping 異常＋DNS 異常</span></div>
         <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('nowifi')"><div class="sb" style="background:#4A8FE0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">未連上路由器 Wi‑Fi</span></div>
-        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start;border-bottom:none" onclick="hide('ov-demo');demoJump('vpn')"><div class="sb" style="background:#4A8FE0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">VPN 開啟中</span></div></div>
+        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('vpn')"><div class="sb" style="background:#4A8FE0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">VPN 開啟中</span></div>
+        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('cantnowifi')"><div class="sb" style="background:#8E9DAE"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">無法診斷（灰）未連上 Wi‑Fi</span></div>
+        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start;border-bottom:none" onclick="hide('ov-demo');demoJump('cantvpn')"><div class="sb" style="background:#8E9DAE"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">無法診斷（灰）VPN 開啟</span></div></div>
     </div>
   </div>
 
@@ -208,11 +218,18 @@ var DNS_FAIL={
 };
 var WARN_DESC='偵測到此段連線偶有中斷，可能影響上網穩定性。';
 var WARN_COPY={title:'此段連線不穩定。',lines:[WARN_DESC]};
+var CANT={
+  nowifi:  {title:'尚未連上華碩路由器的 Wi‑Fi',lines:['請確認路由器已開啟，並將行動裝置連上它的 Wi‑Fi，再按「重試」。']},
+  vpn:     {title:'行動裝置的 VPN 已開啟',     lines:['VPN 開啟時無法檢查路由器，請先關閉 VPN，再按「重試」。']},
+  wifioff: {title:'行動裝置的 Wi‑Fi 已關閉',   lines:['請啟用 Wi‑Fi 並連上華碩路由器，再按「重試」。']}
+};
+var cantReason='nowifi';
 var COLOR={ok:'#65C4B9',warn:'#FF9643',fail:'#D95B47',blocked:'#4A8FE0'};
 var THEME={ /* c: top / body / light fade colours, btn: button text colour */
   idle:   {c:['#57B7FF','#5EC5FF','#CDF1FF'],btn:'#283745'},
   running:{c:['#57B7FF','#5EC5FF','#CDF1FF'],btn:'#283745'},
   blocked:{c:['#57B7FF','#5EC5FF','#CDF1FF'],btn:'#283745'},
+  cant:   {c:['#8E9DAE','#9AA8B8','#E4E9EF'],btn:'#283745'},
   success:{c:['#40B9AF','#38AEA1','#D1F2EC'],btn:'#1E9D90'},
   warn:   {c:['#F6AB63','#EE9F55','#FAECDA'],btn:'#BC6F10'},
   fail:   {c:['#E47867','#E26B5A','#FCE1DB'],btn:'#D95B47'}
@@ -279,8 +296,9 @@ function renderSteps(){
 function renderHero(st,o){
   state=st;
   var t=THEME[st];
+  g('pg-diag').classList.toggle('cant',st==='cant');
   g('hero').style.background='radial-gradient(ellipse 125% 100% at 50% 0%,'+t.c[0]+' 0%,'+t.c[1]+' 42%,'+t.c[2]+' 78%,rgba(255,255,255,0) 100%)';
-  g('hicon').innerHTML=st==='success'?ICON.ok:st==='warn'?ICON.warn:st==='fail'?ICON.fail:ICON.search;
+  g('hicon').innerHTML=st==='success'?ICON.ok:st==='warn'||st==='cant'?ICON.warn:st==='fail'?ICON.fail:ICON.search;
   g('htitle').textContent=o.title;
   g('hsub').textContent=o.sub;
   var b=g('hbtn');
@@ -304,6 +322,12 @@ function applyStatuses(){
 }
 
 var IDLE_HERO={title:'診斷您的網路連線',sub:'從您的裝置開始，依序檢查各項連線',btn:'開始'};
+function showCant(reason){
+  busy=false;cantReason=reason;
+  var c=CANT[reason];
+  g('cantbox').innerHTML='<b>'+c.title+'</b>'+c.lines.map(function(l){return '<span>'+l+'</span>';}).join('');
+  renderHero('cant',{title:'無法進行診斷',sub:'目前無法開始檢查您的網路連線',btn:'重試'});
+}
 function setIdle(){
   busy=false;runToken++;
   statuses=pend();
@@ -322,6 +346,14 @@ function runDiag(scn){
   if(busy) return;
   busy=true;
   var token=++runToken;
+  if(state==='cant'){                      /* 重試：先跑一下檢查，仍連不上就回到無法診斷 */
+    var why=cantReason;
+    statuses=pend();statuses[0]='checking';
+    renderHero('running',{title:'診斷您的網路連線',sub:'診斷中，請稍候...',btn:'診斷中...',disabled:true});
+    renderSteps();
+    setTimeout(function(){if(token===runToken)showCant(why);},1500);
+    return;
+  }
   var plan=(typeof scn==='number')?SCENARIOS[scn]:SCENARIOS[runCount%SCENARIOS.length];
   if(typeof scn!=='number') runCount++;
   statuses=pend();
@@ -357,6 +389,7 @@ function cycleStep(i){
 }
 function demoJump(kind){
   if(busy) return;
+  if(kind.indexOf('cant')===0){showCant(kind.slice(4));return;}
   statuses=(kind==='nowifi'||kind==='vpn')?[kind,'pending','pending','pending']
     :kind==='success'?['ok','ok','ok','ok']
     :kind==='fail'?['ok','fail','pending','pending']
