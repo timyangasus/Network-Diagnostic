@@ -59,6 +59,8 @@ body{display:flex;align-items:center;justify-content:center}
 .row .box b{display:block;font-size:12px;color:var(--fail);margin-bottom:3px}
 .row .box.warn{background:#FFF6EA;border-color:#FF9643}
 .row .box.warn b{color:#E8821F}
+.row .box.info{background:#EEF6FE;border-color:var(--blue)}
+.row .box.info b{color:#2F74C0}
 .row .box .part+.part{margin-top:8px;padding-top:8px;border-top:1px solid rgba(217,91,71,.3)}
 .row .box span{font-size:11px;color:#7C7C7C;line-height:1.5;display:block}
 .sb{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center}
@@ -167,7 +169,9 @@ body{display:flex;align-items:center;justify-content:center}
         <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('mixed')"><div class="sb" style="background:linear-gradient(135deg,#FF9643 50%,#D95B47 50%)"></div><span style="font-weight:600">錯誤＋不穩</span></div>
         <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('dns')"><div class="sb" style="background:#D95B47"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">DNS 異常</span></div>
         <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('warndns')"><div class="sb" style="background:linear-gradient(135deg,#FF9643 50%,#D95B47 50%)"></div><span style="font-weight:600">Ping 不穩＋DNS 異常</span></div>
-        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start;border-bottom:none" onclick="hide('ov-demo');demoJump('faildns')"><div class="sb" style="background:linear-gradient(135deg,#D95B47 50%,#A93D2E 50%)"></div><span style="font-weight:600">Ping 異常＋DNS 異常</span></div></div>
+        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('faildns')"><div class="sb" style="background:linear-gradient(135deg,#D95B47 50%,#A93D2E 50%)"></div><span style="font-weight:600">Ping 異常＋DNS 異常</span></div>
+        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start" onclick="hide('ov-demo');demoJump('nowifi')"><div class="sb" style="background:#4A8FE0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">未連上路由器 Wi‑Fi</span></div>
+        <div class="listrow" style="padding:0 4px;gap:12px;justify-content:flex-start;border-bottom:none" onclick="hide('ov-demo');demoJump('vpn')"><div class="sb" style="background:#4A8FE0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="13"/><line x1="12" y1="17.6" x2="12.01" y2="17.6" stroke-width="4"/></svg></div><span style="font-weight:600">VPN 開啟中</span></div></div>
     </div>
   </div>
 
@@ -187,10 +191,15 @@ var STEPS=[
 ];
 /* copy per ASUS-WL/Documentations#2538 — DNS is folded into Router / Gateway / Internet (Client = ping only) */
 var PING_FAIL={
-  device:  {title:'Wi‑Fi 已關閉。',                  lines:['請啟用您行動裝置的 Wi‑Fi。']},
   router:  {title:'華碩路由器似乎是離線狀態。',        lines:['請確認華碩路由器是電源開啟的狀態。','請檢查是否訊號太遠或干擾。','請重開路由器後再試一次。']},
   upstream:{title:'上游網路設備似乎是離線狀態。',      lines:['請確認您的上游網路設備是開啟的狀態。','請重新插拔線路，並確認所有的線路都有正確連接。','請嘗試重啟上游網路設備。','請與您的網路服務供應商聯繫，以修正網路連線問題。']},
   internet:{title:'您的網路服務供應商似乎出了點問題。',  lines:['請與您的網路服務供應商聯繫，以修正網路連線問題。']}
+};
+/* the phone itself can't reach the router, so nothing was diagnosed: stays on the blue start screen, not an error */
+var BLOCK={
+  wifioff: {title:'Wi‑Fi 已關閉，無法診斷。',             lines:['請啟用您行動裝置的 Wi‑Fi，再按「開始」。']},
+  nowifi:  {title:'尚未連上路由器 Wi‑Fi，無法診斷。', lines:['請確認路由器已開啟，並將行動裝置連上它的 Wi‑Fi，再按「開始」。']},
+  vpn:     {title:'VPN 已開啟，無法診斷。',               lines:['請先關閉行動裝置的 VPN 連線，再按「開始」。']}
 };
 var DNS_FAIL={
   router:  {title:'路由器無法解析網站名稱。',          lines:['請重新啟動華碩路由器後再試一次。','若問題持續，請檢查路由器的 DNS 設定，或變更其他 DNS 服務。']},
@@ -199,10 +208,11 @@ var DNS_FAIL={
 };
 var WARN_DESC='偵測到此段連線偶有中斷，可能影響上網穩定性。';
 var WARN_COPY={title:'此段連線不穩定。',lines:[WARN_DESC]};
-var COLOR={ok:'#65C4B9',warn:'#FF9643',fail:'#D95B47'};
+var COLOR={ok:'#65C4B9',warn:'#FF9643',fail:'#D95B47',blocked:'#4A8FE0'};
 var THEME={ /* c: top / body / light fade colours, btn: button text colour */
   idle:   {c:['#57B7FF','#5EC5FF','#CDF1FF'],btn:'#283745'},
   running:{c:['#57B7FF','#5EC5FF','#CDF1FF'],btn:'#283745'},
+  blocked:{c:['#57B7FF','#5EC5FF','#CDF1FF'],btn:'#283745'},
   success:{c:['#40B9AF','#38AEA1','#D1F2EC'],btn:'#1E9D90'},
   warn:   {c:['#F6AB63','#EE9F55','#FAECDA'],btn:'#BC6F10'},
   fail:   {c:['#E47867','#E26B5A','#FCE1DB'],btn:'#D95B47'}
@@ -225,7 +235,7 @@ var SCENARIOS=[
   ['ok','ok','faildns','pending']      /* 7 Ping 異常＋DNS 異常（Gateway） */
 ];
 var ENTRY_SCENARIO=2;                  /* 首頁「詳細診斷」進來時用的情境（有錯誤） */
-function sev(st){return (st==='fail'||st==='dns'||st==='warndns'||st==='faildns')?'fail':(st==='ok'||st==='warn'?st:st)}
+function sev(st){if(BLOCK[st]) return 'blocked';return (st==='fail'||st==='dns'||st==='warndns'||st==='faildns')?'fail':(st==='ok'||st==='warn'?st:st)}
 function pend(){return STEPS.map(function(){return 'pending';})}
 var statuses=pend();
 var state='idle', busy=false, runCount=0, origin='list';
@@ -235,6 +245,7 @@ function statusIcon(st){
   if(st==='ok')   return '<div class="sb" style="background:'+COLOR.ok+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>';
   if(st==='warn') return '<div class="sb" style="background:'+COLOR.warn+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="13.5"/><line x1="12" y1="18.4" x2="12.01" y2="18.4" stroke-width="4"/></svg></div>';
   if(st==='fail') return '<div class="sb" style="background:'+COLOR.fail+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="13.5"/><line x1="12" y1="18.4" x2="12.01" y2="18.4" stroke-width="4"/></svg></div>';
+  if(st==='blocked') return '<div class="sb" style="background:'+COLOR.blocked+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="13.5"/><line x1="12" y1="18.4" x2="12.01" y2="18.4" stroke-width="4"/></svg></div>';
   if(st==='checking') return '<div class="spin"></div>';
   return '<span class="dash">--</span>';
 }
@@ -254,8 +265,10 @@ function renderSteps(){
     if(st==='warn'||st==='warndns') parts.push(WARN_COPY);
     if(pf) parts.push(PING_FAIL[s.key]);
     if(df) parts.push(DNS_FAIL[s.key]);
+    if(BLOCK[st]){parts.push(BLOCK[st]);tone='info';}
     if(parts.length) extra=box(parts,tone);
-    return '<div class="row"'+(clickable?' onclick="cycleStep('+i+')" style="cursor:pointer"':'')+'>'
+    var tap=clickable||(state==='blocked'&&i===0);
+    return '<div class="row"'+(tap?' onclick="cycleStep('+i+')" style="cursor:pointer"':'')+'>'
       +(i<STEPS.length-1?'<div class="line"></div>':'')
       +'<div class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+s.icon+'</svg></div>'
       +'<div class="main"><div class="top"><span class="lbl">'+s.label+'</span>'+statusIcon(st)+'</div>'+extra+'</div>'
@@ -279,7 +292,9 @@ function renderHero(st,o){
 
 /* hero state follows the worst status present: fail > warn > success */
 function applyStatuses(){
-  if(statuses.some(function(x){return sev(x)==='fail';}))
+  if(statuses.some(function(x){return sev(x)==='blocked';}))
+    renderHero('blocked',IDLE_HERO);
+  else if(statuses.some(function(x){return sev(x)==='fail';}))
     renderHero('fail',{title:'網路連線異常',sub:'請依下方步驟排除問題後，再重新診斷',btn:'重新診斷'});
   else if(statuses.some(function(x){return x==='warn';}))
     renderHero('warn',{title:'網路連線不穩定',sub:'目前仍可連線，但部分檢測顯示可能影響上網體驗',btn:'重新診斷'});
@@ -288,10 +303,11 @@ function applyStatuses(){
   renderSteps();
 }
 
+var IDLE_HERO={title:'診斷您的網路連線',sub:'從您的裝置開始，依序檢查各項連線',btn:'開始'};
 function setIdle(){
   busy=false;runToken++;
   statuses=pend();
-  renderHero('idle',{title:'診斷您的網路連線',sub:'從您的裝置開始，依序檢查各項連線',btn:'開始'});
+  renderHero('idle',IDLE_HERO);
   renderSteps();
 }
 
@@ -315,7 +331,7 @@ function runDiag(scn){
   function reveal(){
     if(token!==runToken) return;           /* left the page / restarted */
     statuses[i]=plan[i];
-    if(sev(plan[i])==='fail'||i>=STEPS.length-1){busy=false;applyStatuses();return;}
+    if(sev(plan[i])==='fail'||sev(plan[i])==='blocked'||i>=STEPS.length-1){busy=false;applyStatuses();return;}
     i++;statuses[i]='checking';renderSteps();
     setTimeout(reveal,REVEAL_MS);
   }
@@ -324,7 +340,7 @@ function runDiag(scn){
 
 /* demo: tap a row (only in warn/fail) to cycle that step ok→warn→fail→ok */
 function normalize(){
-  var f=statuses.findIndex(function(x){return sev(x)==='fail';});
+  var f=statuses.findIndex(function(x){return sev(x)==='fail'||sev(x)==='blocked';});
   statuses=statuses.map(function(x,i){
     if(f>=0&&i>f) return 'pending';
     return x==='pending'?'ok':x;
@@ -335,13 +351,14 @@ function cycleStep(i){
   var order=['ok','warn','fail'];
   var nx=order[(order.indexOf(sev(statuses[i]))+1)%3];
   if(nx==='fail') statuses=statuses.map(function(x,k){return (k!==i&&sev(x)==='fail')?'ok':x;});
-  statuses[i]=nx;
+  statuses[i]=(i===0&&nx==='fail')?'wifioff':nx;
   normalize();
   applyStatuses();
 }
 function demoJump(kind){
   if(busy) return;
-  statuses=kind==='success'?['ok','ok','ok','ok']
+  statuses=(kind==='nowifi'||kind==='vpn')?[kind,'pending','pending','pending']
+    :kind==='success'?['ok','ok','ok','ok']
     :kind==='fail'?['ok','fail','pending','pending']
     :kind==='mixed'?['ok','warn','fail','pending']
     :kind==='dns'?['ok','ok','dns','pending']
