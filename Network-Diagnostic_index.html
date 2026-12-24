@@ -45,13 +45,6 @@ body{display:flex;align-items:center;justify-content:center}
 #hsub{font-size:11.5px;color:rgba(255,255,255,.95);line-height:1.45;margin-top:3px}
 #hbtn{display:flex;align-items:center;justify-content:center;width:160px;height:44px;margin:24px auto 0;background:#fff;border-radius:22px;font-size:14.5px;font-weight:700;cursor:pointer;color:var(--tx);transition:opacity .2s}
 
-/* 無法診斷 (grey): the whole diagnosis can't start, so the 連線檢查 list is hidden and the reason is written below */
-#cantbox{display:none;padding:0 36px;margin-top:-24px;position:relative;z-index:1;text-align:center}
-#cantbox b{display:block;font-size:16px;font-weight:600;color:var(--tx);margin-bottom:8px}
-#cantbox span{display:block;font-size:13px;color:var(--t2);line-height:1.6}
-#pg-diag.cant .sec,#pg-diag.cant #steps{display:none}
-#pg-diag.cant #cantbox{display:block}
-
 /* steps */
 .sec{font-size:14px;color:var(--tx);padding:0 30px;margin-top:-34px;position:relative;z-index:1;height:20px;cursor:pointer}
 #steps{padding-top:18px;overflow-y:auto;flex:1;min-height:0}
@@ -159,7 +152,6 @@ body{display:flex;align-items:center;justify-content:center}
       <div class="hrow"><div id="hicon"></div><div><div id="htitle"></div><div id="hsub"></div></div></div>
       <div id="hbtn" onclick="runDiag()"></div>
     </div>
-    <div id="cantbox"></div>
     <div class="sec" onclick="show('ov-demo')">連線檢查</div>
     <div id="steps"></div>
 
@@ -212,7 +204,7 @@ var WARN_COPY={title:'此段連線不穩定。',lines:[WARN_DESC]};
 var CANT={
   nowifi:  {title:'尚未連上華碩路由器的 Wi‑Fi',lines:['請確認路由器已開啟，並將行動裝置連上它的 Wi‑Fi，再按「重試」。']},
   vpn:     {title:'行動裝置的 VPN 已開啟',     lines:['VPN 開啟時無法檢查路由器，請先關閉 VPN，再按「重試」。']},
-  wifioff: {title:'行動裝置的 Wi‑Fi 已關閉',   lines:['請啟用 Wi‑Fi 並連上華碩路由器，再按「重試」。']}
+  wifioff: {title:'行動裝置的 Wi‑Fi 已關閉',   lines:['請開啟 Wi‑Fi 並連上路由器，再按「重試」。']}
 };
 var cantReason='nowifi', pendingCant=null;
 var COLOR={ok:'#65C4B9',warn:'#FF9643',fail:'#D95B47'};
@@ -242,7 +234,7 @@ var SCENARIOS=[
   ['ok','ok','faildns','pending']      /* 7 Ping 異常＋DNS 異常（Gateway） */
 ];
 var ENTRY_SCENARIO=2;                  /* 首頁「詳細診斷」進來時用的情境（有錯誤） */
-function sev(st){return (st==='fail'||st==='dns'||st==='warndns'||st==='faildns')?'fail':(st==='ok'||st==='warn'?st:st)}
+function sev(st){return (st==='fail'||st==='cant'||st==='dns'||st==='warndns'||st==='faildns')?'fail':(st==='ok'||st==='warn'?st:st)}
 function pend(){return STEPS.map(function(){return 'pending';})}
 var statuses=pend();
 var state='idle', busy=false, runCount=0, origin='list';
@@ -266,10 +258,11 @@ function renderSteps(){
   g('steps').innerHTML=STEPS.map(function(s,i){
     var st=statuses[i], extra='';
     var pf=(st==='fail'||st==='faildns'), df=(st==='dns'||st==='warndns'||st==='faildns');
-    var tone=(pf||df)?'':'warn';             /* any error → every callout in the row is red; ping-unstable alone → yellow */
+    var tone=(pf||df||st==='cant')?'':'warn';             /* any error → every callout in the row is red; ping-unstable alone → yellow */
     var parts=[];                            /* one callout per layer; several messages share it, in order Ping then DNS */
     if(st==='warn'||st==='warndns') parts.push(WARN_COPY);
     if(pf) parts.push(PING_FAIL[s.key]);
+    if(st==='cant') parts.push(CANT[cantReason]);
     if(df) parts.push(DNS_FAIL[s.key]);
     if(parts.length) extra=box(parts,tone);
     return '<div class="row"'+(clickable?' onclick="cycleStep('+i+')" style="cursor:pointer"':'')+'>'
@@ -283,7 +276,6 @@ function renderSteps(){
 function renderHero(st,o){
   state=st;
   var t=THEME[st];
-  g('pg-diag').classList.toggle('cant',st==='cant');
   g('hero').style.background='radial-gradient(ellipse 125% 100% at 50% 0%,'+t.c[0]+' 0%,'+t.c[1]+' 42%,'+t.c[2]+' 78%,rgba(255,255,255,0) 100%)';
   g('hicon').innerHTML=st==='success'?ICON.ok:st==='warn'||st==='cant'?ICON.warn:st==='fail'?ICON.fail:ICON.search;
   g('htitle').textContent=o.title;
@@ -309,9 +301,9 @@ function applyStatuses(){
 var IDLE_HERO={title:'診斷您的網路連線',sub:'從您的裝置開始，依序檢查各項連線',btn:'開始'};
 function showCant(reason){
   busy=false;cantReason=reason;
-  var c=CANT[reason];
-  g('cantbox').innerHTML='<b>'+c.title+'</b>'+c.lines.map(function(l){return '<span>'+l+'</span>';}).join('');
+  statuses=['cant','pending','pending','pending'];   /* 第一項就卡住：紅色驚嘆號＋紅框，其餘不檢查 */
   renderHero('cant',{title:'無法進行診斷',sub:'目前無法開始檢查您的網路連線',btn:'重試'});
+  renderSteps();
 }
 function setIdle(){
   busy=false;runToken++;pendingCant=null;
