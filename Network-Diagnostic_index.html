@@ -201,10 +201,10 @@ var DNS_FAIL={
 };
 var WARN_DESC='偵測到此段連線偶有中斷，可能影響上網穩定性。';
 var WARN_COPY={title:'此段連線不穩定。',lines:[WARN_DESC]};
-var CANT={
-  nowifi:  {title:'尚未連上華碩路由器的 Wi‑Fi',lines:['請確認路由器已開啟，並將行動裝置連上它的 Wi‑Fi，再按「重試」。']},
-  vpn:     {title:'行動裝置的 VPN 已開啟',     lines:['VPN 開啟時無法檢查路由器，請先關閉 VPN，再按「重試」。']},
-  wifioff: {title:'行動裝置的 Wi‑Fi 已關閉',   lines:['請開啟 Wi‑Fi 並連上路由器，再按「重試」。']}
+var CANT={   /* nowifi / vpn: 實機版原文；wifioff: PM 文件 #2538 */
+  nowifi:  {title:'未連線至路由器 WiFi',lines:['請確認您的華碩路由器是開啟的狀態，且您的行動裝置連線至此路由器的 WiFi 網路。']},
+  vpn:     {title:'由於行動裝置上啟用了 VPN，連線失敗。',lines:['當前的行動裝置正在使用 VPN 連線，因此無法連接到您的網路設備。請先關閉 VPN 連線。']},
+  wifioff: {title:'Wi‑Fi 已關閉。',lines:['請啟用您行動裝置的 Wi‑Fi。']}
 };
 var cantReason='nowifi', pendingCant=null;
 var COLOR={ok:'#65C4B9',warn:'#FF9643',fail:'#D95B47'};
